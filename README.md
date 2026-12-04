@@ -1,75 +1,94 @@
-# React + TypeScript + Vite
+# 🚗 Simulador de Viagens — Front-end
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interface web do projeto Simulador de Viagens de Carro no Brasil, desenvolvida com React, TypeScript e Vite.
 
-Currently, two official plugins are available:
+O front-end consome uma API REST desenvolvida com Python, Django REST Framework e PostgreSQL.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Tecnologias
 
-## React Compiler
+- React
+- TypeScript
+- Vite
+- React Router
+- Axios
+- Leaflet e React Leaflet
+- OpenStreetMap
+- Vitest e Testing Library
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Funcionalidades
 
-## Expanding the ESLint configuration
+- Cadastro e consulta de veículos.
+- Criação de simulações de viagens.
+- Estimativa de distância, combustível, duração e custos.
+- Visualização da geometria da rota em mapa.
+- Histórico das simulações.
+- Formatação de valores no padrão brasileiro.
+- Layout responsivo.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Pré-requisitos
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- Node.js LTS compatível com a versão do Vite utilizada.
+- npm.
+- Backend Django executando localmente ou em um ambiente acessível.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Instalação
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Clone o repositório:
 
+```bash
+git clone https://github.com/Dagmar87/simulador-viagens-frontend.git
+cd simulador-viagens-frontend
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Instale as dependências:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
 ```
+
+Crie o arquivo `.env.local` na raiz:
+
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000/api
+```
+
+Inicie o servidor de desenvolvimento:
+
+```bash
+npm run dev
+```
+
+Abra o endereço apresentado pelo Vite no terminal.
+
+## Backend
+
+O backend está em um repositório separado:
+
+https://github.com/Dagmar87/simulador-viagens
+
+O backend precisa estar em execução e configurado para permitir requisições CORS da origem utilizada pelo front-end.
+
+## Comandos úteis
+
+```bash
+npm run dev
+npm run lint
+npm run test
+npx vitest run
+npm run build
+npm run preview
+```
+
+## Observações
+
+- O front-end não acessa diretamente o PostgreSQL.
+- Os cálculos e a persistência são responsabilidade do backend.
+- O cálculo automático dos pedágios ainda não está implementado no fluxo atual do backend.
+- O mapa utiliza a geometria retornada pela API.
+- Os serviços públicos de geocodificação e roteamento dependem de disponibilidade externa.
+
+## Autor
+
+Dagmar87
+
+GitHub: https://github.com/Dagmar87
