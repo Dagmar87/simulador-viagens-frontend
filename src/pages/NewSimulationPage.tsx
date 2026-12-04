@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { SubmitEvent } from 'react';
+import type { SyntheticEvent } from 'react';
 import { createSimulation } from '../api/simulations';
 import { getVehicles } from '../api/vehicles';
 import ErrorMessage from '../components/ErrorMessage';
@@ -27,16 +27,56 @@ export default function NewSimulationPage() {
   const [averageSpeed, setAverageSpeed] = useState('80');
   const [roundTrip, setRoundTrip] = useState(false);
 
-  async function loadVehicles() {
-    setLoadingVehicles(true);
-    setError('');
+  useEffect(() => {
+    let cancelled = false;
 
+    async function fetchVehicles() {
+      try {
+        const data = await getVehicles();
+        const activeVehicles = data.filter((vehicle) => vehicle.active);
+
+        if (!cancelled) {
+          setVehicles(activeVehicles);
+
+          if (activeVehicles.length === 0) {
+            setError(
+              'Cadastre ou ative um veículo antes de criar uma simulação.',
+            );
+          } else {
+            setError('');
+          }
+        }
+      } catch {
+        if (!cancelled) {
+          setError(
+            'Não foi possível carregar os veículos. Verifique se o backend está funcionando.',
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingVehicles(false);
+        }
+      }
+    }
+
+    void fetchVehicles();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function loadVehicles() {
     try {
       const data = await getVehicles();
-      setVehicles(data.filter((vehicle) => vehicle.active));
+      const activeVehicles = data.filter((vehicle) => vehicle.active);
 
-      if (data.length === 0) {
-        setError('Cadastre um veículo antes de criar uma simulação.');
+      setVehicles(activeVehicles);
+
+      if (activeVehicles.length === 0) {
+        setError('Cadastre ou ative um veículo antes de criar uma simulação.');
+      } else {
+        setError('');
       }
     } catch {
       setError(
@@ -47,11 +87,13 @@ export default function NewSimulationPage() {
     }
   }
 
-  useEffect(() => {
-    void loadVehicles();
-  }, []);
+  async function handleRefreshVehicles() {
+    setLoadingVehicles(true);
+    setError('');
+    await loadVehicles();
+  }
 
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
     setResult(null);
@@ -201,7 +243,12 @@ export default function NewSimulationPage() {
             </label>
           </div>
 
-          {error && <ErrorMessage message={error} onRetry={loadVehicles} />}
+          {error && (
+            <ErrorMessage
+              message={error}
+              onRetry={() => void handleRefreshVehicles()}
+            />
+          )}
 
           <button
             type="submit"
@@ -235,23 +282,28 @@ export default function NewSimulationPage() {
               value={`${formatNumber(result.distance_km)} km`}
               description={result.round_trip ? 'Ida e volta' : 'Somente ida'}
             />
+
             <StatCard
               label="Combustível"
               value={`${formatNumber(result.fuel_liters)} L`}
             />
+
             <StatCard
               label="Custo do combustível"
               value={formatCurrency(result.fuel_cost)}
             />
+
             <StatCard
               label="Duração estimada"
               value={formatDuration(result.duration_minutes)}
             />
+
             <StatCard
               label="Pedágios"
               value={formatCurrency(result.toll_cost)}
               description="Valor informado pela API"
             />
+
             <StatCard
               label="Custo total"
               value={formatCurrency(result.total_cost)}

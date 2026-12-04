@@ -14,10 +14,42 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  async function load() {
-    setLoading(true);
-    setError('');
+  useEffect(() => {
+    let cancelled = false;
 
+    async function fetchData() {
+      try {
+        const [simulationData, vehicleData] = await Promise.all([
+          getSimulations(),
+          getVehicles(),
+        ]);
+
+        if (!cancelled) {
+          setSimulations(simulationData);
+          setVehicles(vehicleData);
+          setError('');
+        }
+      } catch {
+        if (!cancelled) {
+          setError(
+            'Não foi possível carregar o painel. Verifique o backend e tente novamente.',
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void fetchData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function load() {
     try {
       const [simulationData, vehicleData] = await Promise.all([
         getSimulations(),
@@ -26,6 +58,7 @@ export default function DashboardPage() {
 
       setSimulations(simulationData);
       setVehicles(vehicleData);
+      setError('');
     } catch {
       setError(
         'Não foi possível carregar o painel. Verifique o backend e tente novamente.',
@@ -35,9 +68,11 @@ export default function DashboardPage() {
     }
   }
 
-  useEffect(() => {
-    void load();
-  }, []);
+  async function handleRefresh() {
+    setLoading(true);
+    setError('');
+    await load();
+  }
 
   const totalCost = simulations.reduce(
     (total, item) => total + Number(item.total_cost ?? 0),
@@ -57,12 +92,15 @@ export default function DashboardPage() {
           <h1>Visão geral</h1>
           <p>Gerencie seus veículos e planeje viagens pelo Brasil.</p>
         </div>
+
         <Link to="/simular" className="button button-primary">
           + Nova simulação
         </Link>
       </div>
 
-      {error && <ErrorMessage message={error} onRetry={() => void load()} />}
+      {error && (
+        <ErrorMessage message={error} onRetry={() => void handleRefresh()} />
+      )}
 
       {loading ? (
         <Loading />
@@ -74,16 +112,19 @@ export default function DashboardPage() {
               value={String(simulations.length)}
               description="Registros no backend"
             />
+
             <StatCard
               label="Veículos"
               value={String(vehicles.length)}
               description={`${vehicles.filter((vehicle) => vehicle.active).length} ativos`}
             />
+
             <StatCard
               label="Distância acumulada"
               value={`${formatNumber(totalDistance)} km`}
               description="Soma das simulações"
             />
+
             <StatCard
               label="Custo acumulado"
               value={formatCurrency(totalCost)}
@@ -100,6 +141,7 @@ export default function DashboardPage() {
                 estimativa de distância, combustível e custo.
               </p>
             </div>
+
             <Link to="/simular" className="button button-primary">
               Simular viagem
             </Link>
@@ -111,6 +153,7 @@ export default function DashboardPage() {
                 <h2>Últimas simulações</h2>
                 <p>Registros mais recentes recebidos da API.</p>
               </div>
+
               <Link to="/historico">Ver histórico</Link>
             </div>
 
@@ -126,6 +169,7 @@ export default function DashboardPage() {
                       </strong>
                       <small>{formatNumber(item.distance_km)} km</small>
                     </div>
+
                     <strong>{formatCurrency(item.total_cost)}</strong>
                   </li>
                 ))}

@@ -10,12 +10,40 @@ export default function SimulationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  async function load() {
-    setLoading(true);
-    setError('');
+  useEffect(() => {
+    let cancelled = false;
 
+    async function fetchSimulations() {
+      try {
+        const data = await getSimulations();
+
+        if (!cancelled) {
+          setItems(data);
+          setError('');
+        }
+      } catch {
+        if (!cancelled) {
+          setError('Não foi possível carregar o histórico de simulações.');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void fetchSimulations();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function load() {
     try {
-      setItems(await getSimulations());
+      const data = await getSimulations();
+      setItems(data);
+      setError('');
     } catch {
       setError('Não foi possível carregar o histórico de simulações.');
     } finally {
@@ -23,9 +51,11 @@ export default function SimulationsPage() {
     }
   }
 
-  useEffect(() => {
-    void load();
-  }, []);
+  async function handleRefresh() {
+    setLoading(true);
+    setError('');
+    await load();
+  }
 
   async function handleDelete(id: number) {
     if (!window.confirm('Deseja excluir esta simulação?')) {
@@ -34,7 +64,9 @@ export default function SimulationsPage() {
 
     try {
       await deleteSimulation(id);
+
       setItems((current) => current.filter((item) => item.id !== id));
+      setError('');
     } catch {
       setError('Não foi possível excluir a simulação.');
     }
@@ -48,12 +80,21 @@ export default function SimulationsPage() {
           <h1>Histórico de simulações</h1>
           <p>Consulte as simulações registradas pelo backend.</p>
         </div>
-        <button className="button button-secondary" onClick={() => void load()}>
-          Atualizar
+
+        <button
+          className="button button-secondary"
+          onClick={() => void handleRefresh()}
+          disabled={loading}
+          type="button"
+        >
+          {loading ? 'Atualizando...' : 'Atualizar'}
         </button>
       </div>
 
-      {error && <ErrorMessage message={error} onRetry={() => void load()} />}
+      {error && (
+        <ErrorMessage message={error} onRetry={() => void handleRefresh()} />
+      )}
+
       {loading ? (
         <Loading />
       ) : items.length === 0 ? (
@@ -72,6 +113,7 @@ export default function SimulationsPage() {
                 <th>Ação</th>
               </tr>
             </thead>
+
             <tbody>
               {items.map((item) => (
                 <tr key={item.id}>
@@ -87,6 +129,7 @@ export default function SimulationsPage() {
                     <button
                       className="button button-danger"
                       onClick={() => void handleDelete(item.id)}
+                      type="button"
                     >
                       Excluir
                     </button>

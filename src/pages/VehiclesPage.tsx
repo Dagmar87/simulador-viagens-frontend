@@ -23,12 +23,40 @@ export default function VehiclesPage() {
   const [consumption, setConsumption] = useState('12');
   const [active, setActive] = useState(true);
 
-  async function load() {
-    setLoading(true);
-    setError('');
+  useEffect(() => {
+    let cancelled = false;
 
+    async function fetchVehicles() {
+      try {
+        const data = await getVehicles();
+
+        if (!cancelled) {
+          setVehicles(data);
+          setError('');
+        }
+      } catch {
+        if (!cancelled) {
+          setError('Não foi possível carregar os veículos.');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void fetchVehicles();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function load() {
     try {
-      setVehicles(await getVehicles());
+      const data = await getVehicles();
+      setVehicles(data);
+      setError('');
     } catch {
       setError('Não foi possível carregar os veículos.');
     } finally {
@@ -36,9 +64,11 @@ export default function VehiclesPage() {
     }
   }
 
-  useEffect(() => {
-    void load();
-  }, []);
+  async function handleRefresh() {
+    setLoading(true);
+    setError('');
+    await load();
+  }
 
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,6 +96,7 @@ export default function VehiclesPage() {
       setConsumption('12');
       setActive(true);
 
+      setLoading(true);
       await load();
     } catch (err: unknown) {
       const axiosError = err as {
@@ -73,6 +104,7 @@ export default function VehiclesPage() {
       };
 
       const details = axiosError.response?.data;
+
       setError(
         details
           ? Object.entries(details)
@@ -92,7 +124,9 @@ export default function VehiclesPage() {
 
     try {
       await deleteVehicle(id);
+
       setVehicles((current) => current.filter((vehicle) => vehicle.id !== id));
+      setError('');
     } catch {
       setError('Não foi possível excluir o veículo.');
     }
@@ -160,6 +194,7 @@ export default function VehiclesPage() {
         </div>
 
         {error && <ErrorMessage message={error} />}
+
         <button
           className="button button-primary"
           disabled={saving}
@@ -171,8 +206,14 @@ export default function VehiclesPage() {
 
       <div className="page-heading">
         <h2>Veículos cadastrados</h2>
-        <button className="button button-secondary" onClick={() => void load()}>
-          Atualizar
+
+        <button
+          className="button button-secondary"
+          onClick={() => void handleRefresh()}
+          disabled={loading}
+          type="button"
+        >
+          {loading ? 'Atualizando...' : 'Atualizar'}
         </button>
       </div>
 
@@ -192,6 +233,7 @@ export default function VehiclesPage() {
                 <th>Ação</th>
               </tr>
             </thead>
+
             <tbody>
               {vehicles.map((vehicle) => (
                 <tr key={vehicle.id}>
@@ -203,6 +245,7 @@ export default function VehiclesPage() {
                     <button
                       className="button button-danger"
                       onClick={() => void handleDelete(vehicle.id)}
+                      type="button"
                     >
                       Excluir
                     </button>
